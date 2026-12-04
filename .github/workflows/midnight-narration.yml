@@ -1,0 +1,39 @@
+name: Midnight Archives narration readiness
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-readiness:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install CPU dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sox libsox-dev ffmpeg
+          python -m pip install --upgrade pip wheel
+          pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+          grep -Ev '^(--extra-index-url|deepspeed|onnxruntime|tensorrt|torch==|torchaudio==)' requirements.txt > /tmp/cpu-requirements.txt
+          pip install onnxruntime==1.18.0 -r /tmp/cpu-requirements.txt
+      - name: Download model and check CPU loading
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          CUDA_VISIBLE_DEVICES: ''
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.append('third_party/Matcha-TTS')
+          from huggingface_hub import snapshot_download
+          from cosyvoice.cli.cosyvoice import AutoModel
+          path = snapshot_download('FunAudioLLM/Fun-CosyVoice3-0.5B-2512', local_dir='pretrained_models/Fun-CosyVoice3-0.5B')
+          model = AutoModel(model_dir=path)
+          print('Model loaded; sample rate:', model.sample_rate)
+          PY
