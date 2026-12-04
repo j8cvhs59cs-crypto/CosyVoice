@@ -19,7 +19,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y sox libsox-dev ffmpeg
-          python -m pip install --upgrade pip wheel
+          python -m pip install 'pip<26' 'setuptools==80.9.0' wheel
+          printf 'setuptools==80.9.0\n' > /tmp/build-constraints.txt
+          export PIP_BUILD_CONSTRAINT=/tmp/build-constraints.txt
           pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
           grep -Ev '^(--extra-index-url|deepspeed|onnxruntime|tensorrt|torch==|torchaudio==)' requirements.txt > /tmp/cpu-requirements.txt
           pip install onnxruntime==1.18.0 -r /tmp/cpu-requirements.txt
